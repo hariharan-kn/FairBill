@@ -16,7 +16,7 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 }
 
 func TestServesApp(t *testing.T) {
-	h := newHandler("abc.apps.googleusercontent.com", false)
+	h := newHandler(settings{ClientID: "abc.apps.googleusercontent.com", DriveBackup: false})
 
 	rec := get(t, h, "/")
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "FairBill") {
@@ -41,7 +41,7 @@ func TestGzipsData(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/data/hsn-sac.json", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 	rec := httptest.NewRecorder()
-	newHandler("", false).ServeHTTP(rec, req)
+	newHandler(settings{ClientID: "", DriveBackup: false}).ServeHTTP(rec, req)
 	if rec.Code != 200 || rec.Header().Get("Content-Encoding") != "gzip" {
 		t.Fatalf("hsn data: %d %q", rec.Code, rec.Header().Get("Content-Encoding"))
 	}
@@ -51,16 +51,16 @@ func TestGzipsData(t *testing.T) {
 }
 
 func TestConfigEscapesClientID(t *testing.T) {
-	rec := get(t, newHandler(`"</script><script>alert(1)`, false), "/config.js")
+	rec := get(t, newHandler(settings{ClientID: `"</script><script>alert(1)`, DriveBackup: false}), "/config.js")
 	if strings.Contains(rec.Body.String(), "</script>") {
 		t.Fatalf("client id not escaped: %s", rec.Body.String())
 	}
 }
 
 func TestDriveBackupIsOptIn(t *testing.T) {
-	off := get(t, newHandler("abc.apps.googleusercontent.com", false), "/config.js").Body.String()
-	on := get(t, newHandler("abc.apps.googleusercontent.com", true), "/config.js").Body.String()
-	none := get(t, newHandler("", true), "/config.js").Body.String()
+	off := get(t, newHandler(settings{ClientID: "abc.apps.googleusercontent.com", DriveBackup: false}), "/config.js").Body.String()
+	on := get(t, newHandler(settings{ClientID: "abc.apps.googleusercontent.com", DriveBackup: true}), "/config.js").Body.String()
+	none := get(t, newHandler(settings{ClientID: "", DriveBackup: true}), "/config.js").Body.String()
 	if !strings.Contains(off, `"driveBackup":false`) || !strings.Contains(on, `"driveBackup":true`) || !strings.Contains(none, `"driveBackup":false`) {
 		t.Fatalf("driveBackup flag wrong:\n%s\n%s\n%s", off, on, none)
 	}
@@ -89,7 +89,7 @@ func TestLoadEnvFile(t *testing.T) {
 }
 
 func TestServesLogoAndManifest(t *testing.T) {
-	h := newHandler("", false)
+	h := newHandler(settings{ClientID: "", DriveBackup: false})
 	if ct := get(t, h, "/manifest.webmanifest").Header().Get("Content-Type"); ct != "application/manifest+json" {
 		t.Errorf("manifest type %q", ct)
 	}
@@ -97,5 +97,15 @@ func TestServesLogoAndManifest(t *testing.T) {
 		if rec := get(t, h, p); rec.Code != 200 {
 			t.Errorf("%s: %d", p, rec.Code)
 		}
+	}
+}
+
+func TestSupportEmailInConfig(t *testing.T) {
+	body := get(t, newHandler(settings{ClientID: "abc.apps.googleusercontent.com", SupportEmail: "help@example.com"}), "/config.js").Body.String()
+	if !strings.Contains(body, `"supportEmail":"help@example.com"`) {
+		t.Fatalf("support email missing: %s", body)
+	}
+	if rec := get(t, newHandler(settings{}), "/privacy.html"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Privacy policy") {
+		t.Fatalf("privacy page: %d", rec.Code)
 	}
 }

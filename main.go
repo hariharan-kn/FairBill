@@ -27,9 +27,14 @@ const csp = "default-src 'self'; " +
 	"img-src 'self' data: https://*.googleusercontent.com; " +
 	"object-src 'none'; base-uri 'self'; form-action 'self'"
 
-// driveBackup turns on Google Drive backup for signed-in users; without it
-// Google is used only to sign in (OpenID Connect).
-func newHandler(clientID string, driveBackup bool) http.Handler {
+// settings come from the environment (or .env).
+type settings struct {
+	ClientID     string // GOOGLE_CLIENT_ID: Google sign-in; empty means local-only mode
+	DriveBackup  bool   // GOOGLE_DRIVE_BACKUP=on: Drive backup; otherwise Google only signs people in
+	SupportEmail string // SUPPORT_EMAIL: contact address shown on the privacy policy page
+}
+
+func newHandler(s settings) http.Handler {
 	var sub fs.FS
 	if dir := os.Getenv("BILLDESK_WEB_DIR"); dir != "" {
 		// Development: serve files from disk so edits show without a rebuild.
@@ -41,7 +46,7 @@ func newHandler(clientID string, driveBackup bool) http.Handler {
 		}
 	}
 	files := http.FileServerFS(sub)
-	cfg, _ := json.Marshal(map[string]any{"googleClientId": clientID, "driveBackup": clientID != "" && driveBackup})
+	cfg, _ := json.Marshal(map[string]any{"googleClientId": s.ClientID, "driveBackup": s.ClientID != "" && s.DriveBackup, "supportEmail": s.SupportEmail})
 	configJS := []byte("window.BILLDESK_CONFIG = " + string(cfg) + ";\n")
 
 	mux := http.NewServeMux()
@@ -165,8 +170,12 @@ func main() {
 		log.Print("GOOGLE_CLIENT_ID is not set: the app will run in local-only mode without Google sign-in")
 	}
 	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           newHandler(clientID, os.Getenv("GOOGLE_DRIVE_BACKUP") == "on"),
+		Addr: ":" + port,
+		Handler: newHandler(settings{
+			ClientID:     clientID,
+			DriveBackup:  os.Getenv("GOOGLE_DRIVE_BACKUP") == "on",
+			SupportEmail: strings.TrimSpace(os.Getenv("SUPPORT_EMAIL")),
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

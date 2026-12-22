@@ -55,7 +55,7 @@ The list has no GST rates, so the GST % is typed by you (0 to 100).
 
 ## Settings (`.env`)
 
-Settings live in `.env` (a copy of `.env.example`): `GOOGLE_CLIENT_ID`, `GOOGLE_DRIVE_BACKUP` (on/off) and `PORT`. The server reads `.env` from the folder it starts in; a real environment variable wins over the file. `.env` is kept out of the Docker image (`.dockerignore`) and out of git (`.gitignore`). Put only the client ID there: FairBill never uses the client secret.
+Settings live in `.env` (a copy of `.env.example`): `GOOGLE_CLIENT_ID`, `SUPPORT_EMAIL` (contact address on the privacy policy page), `GOOGLE_DRIVE_BACKUP` (on/off) and `PORT`. The server reads `.env` from the folder it starts in; a real environment variable wins over the file. `.env` is kept out of the Docker image (`.dockerignore`) and out of git (`.gitignore`). Put only the client ID there: FairBill never uses the client secret.
 
 ## Run it
 
@@ -147,10 +147,11 @@ Railway builds the `Dockerfile` and runs the container; `railway.json` tells it 
    railway up
    ```
 
-3. In the Railway dashboard, open the service → **Variables**, and add `GOOGLE_CLIENT_ID` (the same value as in `.env`) and `GOOGLE_DRIVE_BACKUP=off`. Railway redeploys with them. Do not add the client secret.
+3. In the Railway dashboard, open the service → **Variables**, and add `GOOGLE_CLIENT_ID` (the same value as in `.env`), `SUPPORT_EMAIL` (your support address) and `GOOGLE_DRIVE_BACKUP=off`. Railway redeploys with them. Do not add the client secret.
 4. Service → **Settings → Networking → Generate domain** gives an address like `https://fairbill-production.up.railway.app` (or run `railway domain`). A custom domain can be added there too.
-5. In Google Cloud Console, add that address to the OAuth client's **Authorised JavaScript origins**, and add testers as **Test users** (or publish the app).
-6. To ship changes later, run `railway up` again.
+5. In Google Cloud Console, add that address to the OAuth client's **Authorised JavaScript origins**.
+6. To let anyone sign in, fill in **Google Auth Platform → Branding**: app name FairBill, user support email, **home page** `https://<your address>/`, **privacy policy** `https://<your address>/privacy.html`, and the address's domain under **Authorised domains**. Then **Audience → Publish app**. With sign-in only (no extra scopes) Google does not review the app. Until then, only listed **Test users** can sign in.
+7. To ship changes later, run `railway up` again (or push to GitHub if Railway deploys from the repository).
 
 The Hobby plan (about $5 a month, usage included) keeps the app always on; the trial runs it free for a limited time.
 
@@ -186,6 +187,7 @@ main.go            static server, CSP headers, /config.js, /healthz, reads .env
 compose.yaml       docker compose up --build
 railway.json       Railway build and health check settings
 web/index.html     page shell
+web/privacy.html   privacy policy (public; contact address from SUPPORT_EMAIL via privacy.js)
 web/logo.svg       the FairBill logo (favicon, app icon); the sidebar draws the same shape inline (js/app.js)
 web/icons/         PNG copies for phones and installs (192, 512, maskable 512, Apple 180, favicon 32)
 web/app.css        screen and print (A4) styles

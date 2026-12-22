@@ -27,7 +27,8 @@ function signInScreen(error) {
           ? [h('div', { class: 'alert' }, h('div', { class: 'alert-body' }, 'Google sign-in is not set up on this server (GOOGLE_CLIENT_ID is empty). You can still use FairBill on this computer only.')),
             h('button', { class: 'btn primary wide', onClick: () => start(auth.startLocalSession()) }, 'Continue on this computer')]
           : btn,
-        msg))));
+        msg)),
+    h('p', { class: 'signin-foot' }, h('a', { href: 'privacy.html' }, 'Privacy policy'))));
   if (!auth.localOnly()) {
     auth.renderSignIn(btn, (session, err) => {
       if (err) { msg.textContent = err.message; return; }

@@ -50,7 +50,7 @@ if (!csp.includes("default-src 'self'")) { console.error('The csp read from main
 rmSync(out, { recursive: true, force: true });
 cpSync(join(root, 'web'), out, { recursive: true });
 
-const config = { googleClientId: clientId, driveBackup: false };
+const config = { googleClientId: clientId, driveBackup: false, supportEmail: setting('SUPPORT_EMAIL').trim() };
 writeFileSync(join(out, 'config.js'), `window.BILLDESK_CONFIG = ${JSON.stringify(config)};\n`);
 
 writeFileSync(join(out, '_headers'), [

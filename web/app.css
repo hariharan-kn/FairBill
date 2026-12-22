@@ -685,3 +685,18 @@ select.input::-ms-expand { display: none; }
 .brand-logo .lg-tick { fill: none; stroke: var(--fg); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
 .brand-mark { display: flex; align-items: center; gap: 9px; color: var(--fg); font: 600 15px var(--sans); letter-spacing: -0.01em; }
 .brand-logo.lg { width: 30px; height: 30px; border-radius: 8px; }
+
+/* sign-in page footer and the privacy policy page */
+.signin { align-content: center; gap: 14px; }
+.signin-foot { margin: 0; font-size: 12.5px; text-align: center; }
+.signin-foot a, .doc-page a { color: var(--fg-2); text-underline-offset: 2px; }
+.signin-foot a:hover, .doc-page a:hover { color: var(--fg); }
+.doc-page { max-width: 720px; margin: 0 auto; padding: 40px 22px 72px; color: var(--fg-2); font: 400 15px/1.65 var(--sans); }
+.doc-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); font: 600 16px var(--sans); text-decoration: none; margin-bottom: 30px; }
+.doc-brand img { border-radius: 8px; }
+.doc-page h1 { color: var(--fg); font: 600 28px var(--sans); letter-spacing: -0.02em; margin: 0 0 4px; }
+.doc-page h2 { color: var(--fg); font: 600 17px var(--sans); margin: 30px 0 8px; }
+.doc-page p, .doc-page ul { margin: 0 0 12px; }
+.doc-page li { margin-bottom: 6px; }
+.doc-date { color: var(--fg-3); font-size: 13px; margin-bottom: 22px !important; }
+.doc-back { margin-top: 36px !important; }
