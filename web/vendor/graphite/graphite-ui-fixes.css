@@ -1,0 +1,23 @@
+/* Graphite UI fixes: corrections to the base theme (graphite.css in the
+   theme-library skill), kept here so the skill stays untouched. Bundled into
+   dist/graphite-ui.css right after the theme. */
+
+/* Input group: the input sat square inside a rounded frame, so its corners poked
+   out past the group's radius. Round the outer corners of whatever is first/last. */
+.input-group > .input:first-child { border-radius: 7px 0 0 7px; }
+.input-group > .input:last-child { border-radius: 0 7px 7px 0; }
+.input-group > .input:only-child { border-radius: 7px; }
+.input-group > .btn:first-child { border-left: 0; border-right: 1px solid var(--line-2); border-radius: 7px 0 0 7px; }
+.input-group > .btn:only-child { border-radius: 7px; }
+.input-group > .input:focus { background-color: var(--bg); }
+
+/* Inputs with an inline button or key inside keep the text clear of it. */
+.input-wrap .input, .input[type="search"] { -webkit-appearance: none; appearance: none; }
+.input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; height: 14px; width: 14px; cursor: pointer; opacity: .5;
+  background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* Tables had no surface of their own, so whatever was behind showed through the rows. */
+.data-table, table.data { background: var(--bg); }
+.data-table { overflow-x: auto; }
+.dtable tbody tr { background: var(--bg); }
+.dtable tbody tr:hover { background: var(--bg-2); }
