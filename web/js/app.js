@@ -3,7 +3,7 @@
 import * as auth from './auth.js';
 import * as db from './db.js';
 import * as drive from './drive.js';
-import { h, toast, confirmDialog, markNavigation } from './ui.js';
+import { h, toast, confirmDialog, markNavigation, loader, whileLoading } from './ui.js';
 import { icon } from './icons.js';
 import { billsPage } from './bills.js';
 import { analyticsPage } from './analytics.js';
@@ -14,7 +14,7 @@ import { companyPage, companiesPage, listCompanies } from './company.js';
 const app = document.getElementById('app');
 
 function signInScreen(error) {
-  const btn = h('div', { class: 'gsi' });
+  const btn = h('div', { class: 'gsi' }, loader({ size: 'sm', label: 'Loading Google sign-in...' }));
   const msg = h('p', { class: 'field-error', role: 'alert' }, error || '');
   app.replaceChildren(h('main', { class: 'signin' },
     h('div', { class: 'card signin-card' },
@@ -110,22 +110,39 @@ async function start(session) {
     },
   });
 
+  // The menu can be folded to an icon rail on wide screens; the choice is remembered.
+  const NAV_KEY = 'billdesk-nav';
+  let collapsed = false;
+  try { collapsed = localStorage.getItem(NAV_KEY) === 'collapsed'; } catch { /* private mode */ }
+  const navLabel = () => (collapsed ? 'Expand menu' : 'Collapse menu');
+  const collapseBtn = h('button', { type: 'button', class: 'side-btn nav-toggle', title: navLabel(), 'aria-expanded': String(!collapsed), 'aria-controls': 'app-side',
+    onClick: () => {
+      collapsed = !collapsed;
+      shell.classList.toggle('nav-collapsed', collapsed);
+      collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+      collapseBtn.title = navLabel();
+      collapseBtn.querySelector('span').textContent = navLabel();
+      collapseBtn.querySelector('svg').replaceWith(icon(collapsed ? 'panelOpen' : 'panelClose', 17));
+      try { localStorage.setItem(NAV_KEY, collapsed ? 'collapsed' : 'open'); } catch { /* private mode */ }
+    } }, icon(collapsed ? 'panelOpen' : 'panelClose', 17), h('span', null, navLabel()));
   const navLinks = NAV.map(([href, label, ico]) => h('a', { href, title: label }, icon(ico, 17), h('span', null, label)));
   main = h('main', { class: 'page', id: 'main', tabindex: '-1' });
   const initials = (session.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  app.replaceChildren(h('div', { class: 'app-shell' },
-    h('aside', { class: 'app-side no-print' },
+  const shell = h('div', { class: 'app-shell' + (collapsed ? ' nav-collapsed' : '') },
+    h('aside', { class: 'app-side no-print', id: 'app-side' },
       h('div', { class: 'side-top' },
-        h('a', { class: 'app-brand', href: '#/', title: 'FairBill: Home' }, logo(), 'FairBill'),
-        h('button', { type: 'button', class: 'side-btn theme', title: document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme', 'aria-pressed': String(document.documentElement.dataset.theme === 'dark'), onClick: toggleTheme }, themeIcon(), h('span', null, document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme'))),
+        h('a', { class: 'app-brand', href: '#/', title: 'FairBill: Home' }, logo(), 'FairBill')),
       h('nav', { class: 'app-nav', 'aria-label': 'Main' }, navLinks),
       h('div', { class: 'side-foot' },
+        collapseBtn,
         backupBadge,
         h('div', { class: 'side-user' },
           avatar(session, initials),
           h('span', { class: 'user', title: session.email }, session.name),
+          h('button', { type: 'button', class: 'side-btn theme', title: document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme', 'aria-pressed': String(document.documentElement.dataset.theme === 'dark'), onClick: toggleTheme }, themeIcon(), h('span', null, document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme')),
           h('button', { type: 'button', class: 'btn icon-act', 'aria-label': `Sign out ${session.name}`, title: `Sign out ${session.name}`, onClick: signOut }, icon('logout'))))),
-    main));
+    main);
+  app.replaceChildren(shell);
 
   window.onhashchange = () => route(navLinks);
   // Home is Analytics; a new account starts by adding its first company.
@@ -166,6 +183,19 @@ async function route(navLinks) {
   if (parts[0]) brand?.removeAttribute('aria-current'); else brand?.setAttribute('aria-current', 'page');
   main.classList.toggle('wide', parts[0] === 'bills' && !!parts[1]);
   try {
+    await whileLoading(() => showPage(parts, params), { el: main, quiet: true });
+  } catch (e) {
+    console.error(e);
+    main.replaceChildren(h('p', { class: 'warn-box' }, 'Something went wrong: ' + e.message));
+  }
+  window.scrollTo(0, 0);
+  // Name the page in the browser tab, and start screen readers on the new page.
+  const heading = main.querySelector('h1')?.textContent || main.querySelector('.bill-id')?.textContent || '';
+  document.title = heading ? `${heading} - FairBill` : 'FairBill';
+  if (!main.contains(document.activeElement) || document.activeElement === document.body) main.focus({ preventScroll: true });
+}
+
+async function showPage(parts, params) {
     if (parts[0] === 'bills' && parts[1] === 'new') {
       await billPage(main, { companyId: params.get('company'), customerId: params.get('customer'), duplicateOf: params.get('duplicate'), itemIds: (params.get('items') || '').split(',').filter(Boolean) });
     } else if (parts[0] === 'bills' && parts[1]) await billPage(main, { id: parts[1], generate: params.get('generate') === '1' });
@@ -177,15 +207,6 @@ async function route(navLinks) {
     else if (parts[0] === 'analytics') return location.replace('#/'); // old link to the Analytics tab
     else if (parts[0] === 'bills') await billsPage(main);
     else await analyticsPage(main); // home
-  } catch (e) {
-    console.error(e);
-    main.replaceChildren(h('p', { class: 'warn-box' }, 'Something went wrong: ' + e.message));
-  }
-  window.scrollTo(0, 0);
-  // Name the page in the browser tab, and start screen readers on the new page.
-  const heading = main.querySelector('h1')?.textContent || main.querySelector('.bill-id')?.textContent || '';
-  document.title = heading ? `${heading} - FairBill` : 'FairBill';
-  if (!main.contains(document.activeElement) || document.activeElement === document.body) main.focus({ preventScroll: true });
 }
 
 // "Skip to content" moves focus without going through the router.
@@ -199,6 +220,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+// The start-up animation plays once through (paper, then tick) before the app shows.
+await new Promise((ok) => setTimeout(ok, Math.max(0, 1100 - performance.now())));
 const session = auth.getSession();
 if (session && (session.local ? auth.localOnly() : !auth.localOnly())) start(session);
 else signInScreen();

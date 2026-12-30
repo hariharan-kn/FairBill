@@ -561,3 +561,47 @@ export function toCSV(headers, rows) {
   };
   return [headers, ...rows].map((r) => r.map(esc).join(',')).join('\n');
 }
+
+// ---------- loading animation ----------
+// The FairBill mark in a circle: the bill paper slides down into view, then
+// the tick is drawn. Same drawing as logo.svg (and the boot copy in index.html).
+const LOADER_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+  + '<path class="fbl-paper" d="M20 12h24a3 3 0 0 1 3 3v36l-4.5-3-4.5 3-4.5-3-4.5 3-4.5-3-4.5 3-4.5-3V15a3 3 0 0 1 3-3z"/>'
+  + '<path class="fbl-tick" pathLength="1" d="M24.5 31.5l5.5 5.5 10-11"/></svg>';
+
+// size: 'lg' (page), 'md' (a panel) or 'sm' (inline, label beside it).
+// quiet: the label is for screen readers only (just the animation shows).
+export function loader({ size = 'md', label = 'Loading...', quiet = false } = {}) {
+  const mark = h('span', { class: 'fbl-mark' });
+  mark.innerHTML = LOADER_SVG; // a fixed string from this file, never user data
+  return h('span', { class: `fb-loader ${size}`, role: 'status' }, mark,
+    h('span', { class: quiet ? 'sr-only' : 'fbl-label' }, label));
+}
+
+// Runs work(); if it takes longer than `delay`, covers the visible part of
+// `el` (or the whole window) with the loader, and keeps it up for at least
+// `min` ms so it never just flashes. The page underneath is left alone.
+export async function whileLoading(work, { el = null, label = 'Loading...', quiet = false, delay = 150, min = 600 } = {}) {
+  let cover = null;
+  let shownAt = 0;
+  const timer = setTimeout(() => {
+    cover = h('div', { class: 'fbl-cover' + (el ? '' : ' full') }, loader({ size: 'lg', label, quiet }));
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const top = Math.max(r.top, 0);
+      Object.assign(cover.style, { left: r.left + 'px', top: top + 'px', width: r.width + 'px', height: Math.max(0, Math.min(r.bottom, innerHeight) - top) + 'px' });
+    }
+    document.body.append(cover);
+    shownAt = Date.now();
+  }, delay);
+  try {
+    return await work();
+  } finally {
+    clearTimeout(timer);
+    if (cover) {
+      const left = min - (Date.now() - shownAt);
+      if (left > 0) await new Promise((ok) => setTimeout(ok, left));
+      cover.remove();
+    }
+  }
+}

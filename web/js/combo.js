@@ -1,7 +1,7 @@
 // Type-ahead picker used inside the bill: pick an existing record or
 // add a new one from a popup form without leaving the bill.
 
-import { h, clear } from './ui.js';
+import { h, clear, loader } from './ui.js';
 
 let seq = 0;
 
@@ -51,7 +51,15 @@ export function combo(opts) {
   async function open() {
     const my = ++searchSeq;
     const text = input.value.trim();
-    const found = (await opts.search(text)).slice(0, opts.max || 8);
+    // A slow search (the HSN list loading for the first time) shows the loader.
+    const slow = setTimeout(() => {
+      if (my !== searchSeq || document.activeElement !== input) return;
+      clear(list);
+      list.append(h('li', { class: 'combo-loading', role: 'presentation' }, loader({ size: 'sm', label: 'Searching...' })));
+      list.hidden = false;
+      place();
+    }, 150);
+    const found = (await opts.search(text).finally(() => clearTimeout(slow))).slice(0, opts.max || 8);
     if (my !== searchSeq || document.activeElement !== input) return; // a newer search, or focus moved on
     options = found.map((f) => ({ kind: 'pick', ...f }));
     const exact = found.some((f) => f.label.trim().toLowerCase() === text.toLowerCase());

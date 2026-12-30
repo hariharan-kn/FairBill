@@ -7,7 +7,7 @@
 import * as db from './db.js';
 import * as drive from './drive.js';
 import * as hsn from './hsn.js';
-import { h, add, clear, toast, confirmDialog, iconButton } from './ui.js';
+import { h, add, clear, toast, confirmDialog, iconButton, whileLoading } from './ui.js';
 import { icon } from './icons.js';
 import { combo } from './combo.js';
 import { editItem, editCustomer } from './entities.js';
@@ -1188,13 +1188,15 @@ export async function printBills(ids) {
   document.body.append(host);
   const old = document.title;
   try {
-    const copies = printCopies();
-    for (const id of ids) for (const copy of copies) {
-      const page = h('div', { class: 'print-page' });
-      host.append(page);
-      await billPage(page, { id, readOnly: true, copy });
-    }
-    await Promise.all([...host.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((ok) => { img.onload = ok; img.onerror = ok; }))));
+    await whileLoading(async () => {
+      const copies = printCopies();
+      for (const id of ids) for (const copy of copies) {
+        const page = h('div', { class: 'print-page' });
+        host.append(page);
+        await billPage(page, { id, readOnly: true, copy });
+      }
+      await Promise.all([...host.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((ok) => { img.onload = ok; img.onerror = ok; }))));
+    }, { label: ids.length > 1 ? `Preparing ${ids.length} PDFs...` : 'Preparing PDF...' });
     if (ids.length === 1) {
       const b = await db.get('bills', ids[0]);
       document.title = (b?.number || b?.draftNo || 'Bill').replace(/\//g, '-');

@@ -2,7 +2,7 @@
 // and as popups from a bill row) and their list pages.
 
 import * as db from './db.js';
-import { h, clear, dataTable, formDialog, confirmDialog, toast, downloadBlob, toCSV } from './ui.js';
+import { h, clear, dataTable, formDialog, confirmDialog, toast, downloadBlob, toCSV, loader } from './ui.js';
 import { icon } from './icons.js';
 import * as hsn from './hsn.js';
 import { STATES, stateName, GST_RATES, UNITS, checkGSTIN, checkCode, checkGstRate } from './gst.js';
@@ -97,6 +97,11 @@ function hsnPicker(inputs, set) {
     const my = ++seq;
     const text = input.value;
     let found = [];
+    if (!hsn.ready() && text.trim()) { // first search: the code list is still loading
+      clear(list);
+      list.append(h('li', { class: 'pick-loading', role: 'presentation' }, loader({ size: 'sm', label: 'Loading HSN/SAC codes...' })));
+      list.hidden = false;
+    }
     try { found = await hsn.search(text, 40); } catch (e) {
       clear(list);
       list.append(h('li', { class: 'pick-empty' }, e.message));

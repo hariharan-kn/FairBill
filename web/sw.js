@@ -1,6 +1,6 @@
 // Offline support: network first, cached copy when offline.
 // Google sign-in and Drive need the network and are never cached.
-const CACHE = 'billdesk-v25';
+const CACHE = 'billdesk-v28';
 const SHELL = ['./', 'index.html', 'app.css', 'theme.js', 'config.js', 'manifest.webmanifest',
   'logo.svg', 'privacy.html', 'privacy.js', 'icons/favicon-32.png', 'icons/icon-192.png', 'vendor/graphite/graphite.css', 'vendor/graphite/graphite-ui-fixes.css', 'data/hsn-sac.json', 'js/hsn.js', 'js/icons.js',
   'js/analytics.js', 'js/app.js', 'js/auth.js', 'js/billEditor.js', 'js/bills.js', 'js/calc.js', 'js/combo.js',

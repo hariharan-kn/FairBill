@@ -77,6 +77,7 @@ export async function renderSignIn(el, onSignedIn) {
       }
     },
   });
+  el.replaceChildren(); // drop the loading animation
   google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular' });
 }
 

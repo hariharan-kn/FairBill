@@ -15,6 +15,8 @@ let loading = null;
 let rows = null; // [{ code, desc, path, hay, service }]
 let byCode = null;
 
+export const ready = () => !!rows;
+
 export function load() {
   if (!loading) {
     loading = fetch(new URL('../data/hsn-sac.json', import.meta.url))
