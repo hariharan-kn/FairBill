@@ -53,7 +53,6 @@ function themeIcon() {
 }
 
 const NAV = [
-  ['#/analytics', 'Analytics', 'chart'],
   ['#/bills', 'Bills', 'invoice'],
   ['#/items', 'Items & Services', 'box'],
   ['#/customers', 'Customers', 'users'],
@@ -158,12 +157,13 @@ async function route(navLinks) {
   const [path, qs] = location.hash.slice(1).split('?');
   const params = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean);
-  const known = ['bills', 'items', 'customers', 'companies', 'analytics'];
-  const navPath = known.includes(parts[0]) ? path : '/analytics'; // home is Analytics
+  // Home (Analytics) has no menu entry: the FairBill logo opens it.
   for (const a of navLinks) {
-    if (navPath.startsWith(a.getAttribute('href').slice(1))) a.setAttribute('aria-current', 'page');
+    if (parts[0] && path.startsWith(a.getAttribute('href').slice(1))) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  const brand = document.querySelector('.app-brand');
+  if (parts[0]) brand?.removeAttribute('aria-current'); else brand?.setAttribute('aria-current', 'page');
   main.classList.toggle('wide', parts[0] === 'bills' && !!parts[1]);
   try {
     if (parts[0] === 'bills' && parts[1] === 'new') {
@@ -174,7 +174,7 @@ async function route(navLinks) {
     else if (parts[0] === 'company') location.replace('#/companies');
     else if (parts[0] === 'companies' && parts[1]) await companyPage(main, { id: parts[1] === 'new' ? null : parts[1], onSaved: updateBadge });
     else if (parts[0] === 'companies') await companiesPage(main);
-    else if (parts[0] === 'analytics') await analyticsPage(main);
+    else if (parts[0] === 'analytics') return location.replace('#/'); // old link to the Analytics tab
     else if (parts[0] === 'bills') await billsPage(main);
     else await analyticsPage(main); // home
   } catch (e) {

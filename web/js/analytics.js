@@ -191,9 +191,9 @@ export async function analyticsPage(root) {
         state.companyId = v; state.pick = null; loadCompany(); if (state.range === 'all') setRange('all'); refresh();
       }, 'af-wide'),
       sel('Time range', RANGES, state.range, (v) => { if (v !== 'custom') setRange(v); else state.range = 'custom'; state.pick = null; refresh(); }),
+      sel('Period', PERIODS, state.period, (v) => { state.period = v; state.pick = null; refresh(); }),
       dateIn('From', state.from, (v) => { if (v) { state.from = v; state.range = 'custom'; state.pick = null; refresh(); } }),
       dateIn('To', state.to, (v) => { if (v) { state.to = v; state.range = 'custom'; state.pick = null; refresh(); } }),
-      sel('Period', PERIODS, state.period, (v) => { state.period = v; state.pick = null; refresh(); }),
       sel('Customer', [['', 'All customers'], ...opts(custOpts)], state.customer, (v) => { state.customer = v; state.pick = null; refresh(); }, 'af-wide'),
       sel('Item', [['', 'All items'], ...opts(itemOpts)], state.item, (v) => { state.item = v; state.pick = null; refresh(); }, 'af-wide'),
       sel('Customer state', [['', 'All states'], ...opts(stOpts)], state.cstate, (v) => { state.cstate = v; state.pick = null; refresh(); }),
@@ -423,7 +423,7 @@ export async function analyticsPage(root) {
     // 3. Customer state
     const states = fold(groupBy(list, (f) => f.st || '-', (f) => (f.st ? `${stateName(f.st)} (${f.st})` : 'State not set')));
     states.forEach((g) => { g.pick = pickFn('state', g, g.label); });
-    add(charts, h('div', { class: 'an-pair' },
+    add(charts, h('div', { class: 'viz-pair' },
       card('Items by line value', 'Taxable amount and tax of each item\'s lines. Average line value in the table.',
         h('div', { class: 'viz-plot' }, empty ? h('div', { class: 'viz-empty' }, 'No invoices for these filters.') : barChart('item', items, 'Items by line value')),
         { rows: items, extra: ['Avg line value', (g) => rupees(g.lines ? g.taxable / g.lines : 0)] }, 'Item'),
@@ -510,5 +510,5 @@ export async function analyticsPage(root) {
     clearTimeout(rt); rt = setTimeout(paintCharts, 120);
   };
   window.addEventListener('resize', onResize);
-  window.addEventListener('hashchange', () => { hideTip(); if (!location.hash.startsWith('#/analytics')) tip.remove(); }, { once: true });
+  window.addEventListener('hashchange', () => { hideTip(); tip.remove(); }, { once: true });
 }

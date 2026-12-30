@@ -584,8 +584,8 @@ select.input::-ms-expand { display: none; }
 .an-stat-label { font-size: 12.5px; color: var(--fg-3); }
 .an-stat-value { font: 600 22px var(--sans); letter-spacing: -0.02em; margin-top: 4px; color: var(--fg); }
 .an-charts { display: flex; flex-direction: column; gap: 16px; }
-.an-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 1180px) { .an-pair { grid-template-columns: minmax(0, 1fr); } }
+.viz-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1180px) { .viz-pair { grid-template-columns: minmax(0, 1fr); } .viz-pair :is(.viz-plot, .viz-bars) { min-height: 0; } }
 @media (max-width: 900px) { .an-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .an-tiles > .card, .an-charts .card { margin: 0; }
 .viz-card { padding: 16px; }
@@ -700,3 +700,31 @@ select.input::-ms-expand { display: none; }
 .doc-page li { margin-bottom: 6px; }
 .doc-date { color: var(--fg-3); font-size: 13px; margin-bottom: 22px !important; }
 .doc-back { margin-top: 36px !important; }
+
+/* Analytics on phones */
+@media (max-width: 600px) {
+  .an-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .an-filters .af { min-width: 0; }
+  .an-filters .af-wide { grid-column: 1 / -1; }
+  .an-filters .an-reset { grid-column: 1 / -1; justify-self: end; margin: 0; }
+  .an-stat { padding: 12px 14px; }
+  .an-stat-value { font-size: 20px; }
+  .viz-card { padding: 14px 12px; }
+  .viz-tools { width: 100%; justify-content: space-between; gap: 10px; }
+  .viz-legend { gap: 10px; white-space: nowrap; }
+  .viz-tools .btn { white-space: nowrap; flex: none; }
+  .viz-plot, .viz-bars { min-height: 0; }
+  .viz-bar { grid-template-columns: minmax(0, 38%) 1fr auto; gap: 8px; }
+  .viz-data td:first-child { white-space: nowrap; }
+}
+/* Top bar on phones: the logo stands for the name, so everything fits */
+@media (max-width: 480px) {
+  .app-side { gap: 6px; padding: 8px 10px; }
+  .app-brand { font-size: 0; gap: 0; padding: 2px; }
+  .app-nav { gap: 0; }
+  .app-nav a, .side-btn { padding: 8px; }
+  .side-foot, .side-user { gap: 4px; }
+}
+@media (max-width: 340px) {
+  .side-user .avatar { display: none; }
+}
