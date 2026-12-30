@@ -75,27 +75,34 @@ function closeMenu(refocus = false) {
   btn.setAttribute('aria-expanded', 'false');
   if (refocus) btn.focus();
 }
-export function menuButton(items, label = 'More actions') {
+// items: an array, or a function that returns one when the menu opens.
+// opts: content (the button's face, default three dots), cls, header() (a
+// block shown above the items) and side: 'right' to open beside the button.
+export function menuButton(items, label = 'More actions', { content = null, cls = 'btn icon-act more-btn', header = null, side = 'below' } = {}) {
   const btn = h('button', {
-    type: 'button', class: 'btn icon-act more-btn', 'aria-label': label, title: label, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+    type: 'button', class: cls, 'aria-label': label, title: label, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
     onClick: (e) => {
       e.stopPropagation();
       if (openMenu?.btn === btn) { closeMenu(); return; }
       closeMenu();
       show();
     },
-  }, icon('more'));
+  }, content || icon('more'));
   function show() {
-    const list = items.filter((i) => !i.hidden);
+    const list = (typeof items === 'function' ? items() : items).filter((i) => !i.hidden);
     const buttons = [];
     const el = h('div', { class: 'menu', role: 'menu', 'aria-label': label },
+      header ? h('div', { class: 'menu-head', role: 'presentation' }, header()) : null,
       list.map((it) => {
         if (it.separator) return h('div', { class: 'menu-sep', role: 'separator' });
+        const radio = typeof it.checked === 'boolean'; // one of a set: shows a tick on the chosen one
         const b = h('button', {
-          type: 'button', role: 'menuitem', class: 'menu-item' + (it.danger ? ' danger' : ''), disabled: !!it.disabled,
+          type: 'button', role: radio ? 'menuitemradio' : 'menuitem', 'aria-checked': radio ? String(it.checked) : null,
+          class: 'menu-item' + (it.danger ? ' danger' : '') + (radio ? ' has-check' : ''), disabled: !!it.disabled,
           title: it.disabled && it.title ? it.title : null, tabindex: '-1',
           onClick: (e) => { e.stopPropagation(); closeMenu(true); it.onClick(); },
-        }, it.icon ? icon(it.icon, 15) : null, h('span', null, it.label),
+        }, it.icon ? (typeof it.icon === 'string' ? icon(it.icon, 15) : it.icon) : null, h('span', null, it.label),
+        radio ? h('span', { class: 'menu-check' }, it.checked ? icon('check', 14) : null) : null,
         it.disabled && it.title ? h('span', { class: 'menu-why' }, it.title) : null);
         buttons.push(b);
         return b;
@@ -104,9 +111,17 @@ export function menuButton(items, label = 'More actions') {
     const r = btn.getBoundingClientRect();
     const mw = el.offsetWidth;
     const mh = el.offsetHeight;
-    const below = r.bottom + 6 + mh < innerHeight;
-    el.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
-    el.style.top = (below ? r.bottom + 6 : Math.max(8, r.top - mh - 6)) + 'px';
+    const aside = btn.closest('aside');
+    // beside the button, outside its sidebar, bottom edges lined up (below it when the sidebar is a top bar)
+    if (side === 'right' && (!aside || aside.offsetHeight > aside.offsetWidth)) {
+      const edge = aside?.getBoundingClientRect().right ?? r.right;
+      el.style.left = Math.min(innerWidth - mw - 8, edge + 8) + 'px';
+      el.style.top = Math.max(8, Math.min(r.bottom - mh, innerHeight - mh - 8)) + 'px';
+    } else {
+      const below = r.bottom + 6 + mh < innerHeight;
+      el.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
+      el.style.top = (below ? r.bottom + 6 : Math.max(8, r.top - mh - 6)) + 'px';
+    }
     btn.setAttribute('aria-expanded', 'true');
     const enabled = buttons.filter((b) => !b.disabled);
     const move = (d) => {
@@ -133,7 +148,7 @@ export function menuButton(items, label = 'More actions') {
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onScroll);
     } };
-    enabled[0]?.focus();
+    (enabled.find((b) => b.getAttribute('aria-checked') === 'true') || enabled[0])?.focus();
   }
   return btn;
 }

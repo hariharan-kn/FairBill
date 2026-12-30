@@ -660,21 +660,12 @@ select.input::-ms-expand { display: none; }
 .dtable.fit-6 thead th.col-actions { position: sticky; right: auto; }
 .dtable tr.empty-row td { height: calc(var(--visible-rows) * var(--row-h)); }
 
-/* Theme button: an icon between the user's name and Sign out (label in the tooltip). */
 .side-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.side-user .side-btn.theme { padding: 7px; flex: none; }
-.side-user .side-btn.theme > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (min-width: 861px) and (max-width: 1100px) {
   .side-top { flex-direction: column; gap: 10px; }
 }
 @media (max-width: 860px) {
   .side-top { flex: none; }
-}
-/* icon rail: the theme label shows as a tooltip on hover and keyboard focus, like the menu */
-@media (min-width: 861px) and (max-width: 1100px) {
-  .side-user .side-btn.theme:is(:hover, :focus-visible) > span {
-    clip: auto; width: auto; height: auto; overflow: visible; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
-    background: var(--fg); color: var(--bg); font: 500 12.5px var(--sans); padding: 5px 9px; border-radius: 6px; z-index: 60; pointer-events: none; }
 }
 
 /* FairBill logo (inline SVG): paper on a dark tile, coloured by the theme */
@@ -779,3 +770,51 @@ select.input::-ms-expand { display: none; }
     clip: auto; width: auto; height: auto; overflow: visible; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
     background: var(--fg); color: var(--bg); font: 500 12.5px var(--sans); padding: 5px 9px; border-radius: 6px; z-index: 60; pointer-events: none; }
 }
+
+/* Account button: the avatar opens a menu (account, theme, Sign out). It
+   replaces the row's other items on the icon rail, so the row is one item
+   in every layout. */
+.account-btn { display: none; place-items: center; padding: 0; border: 0; background: transparent; border-radius: 50%; cursor: pointer; }
+.account-btn:hover .avatar { box-shadow: 0 0 0 2px var(--line-2); }
+.account-btn:focus-visible { outline: 2px solid var(--accent, #1f5eff); outline-offset: 2px; }
+@media (min-width: 861px) and (max-width: 1100px) {
+  .side-user > :not(.account-btn) { display: none; }
+  .side-user > .account-btn { display: grid; }
+}
+@media (min-width: 1101px) {
+  .nav-collapsed .side-user > :not(.account-btn) { display: none; }
+  .nav-collapsed .side-user > .account-btn { display: grid; }
+}
+.menu-head { padding: 7px 9px 9px; margin-bottom: 4px; border-bottom: 1px solid var(--line); min-width: 0; }
+.menu-name { font: 500 13px var(--sans); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-email { font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+
+/* Theme row: a three-way switch (Light, System, Dark) with a sliding thumb
+   on the full menu; one icon that opens the same choices on the icon rail
+   and on phones. */
+.side-theme { display: flex; }
+.theme-switch { position: relative; flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--bg-3); }
+.ts-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 6px;
+  background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, .08); transition: transform .2s ease; }
+.theme-switch[data-mode="system"] .ts-thumb { transform: translateX(100%); }
+.theme-switch[data-mode="dark"] .ts-thumb { transform: translateX(200%); }
+.ts-opt { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 5px 2px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--fg-3); font: 500 12px var(--sans); cursor: pointer; }
+.ts-opt .ico { flex: none; }
+.ts-opt:hover, .ts-opt[aria-checked="true"] { color: var(--fg); }
+.ts-opt:focus-visible { outline: 2px solid var(--accent, #1f5eff); outline-offset: -1px; }
+@media (prefers-reduced-motion: reduce) { .ts-thumb { transition: none; } }
+.theme-btn { display: none; }
+@media (max-width: 1100px) {
+  .side-theme .theme-switch { display: none; }
+  .side-theme .theme-btn { display: flex; }
+}
+@media (min-width: 1101px) {
+  .nav-collapsed .side-theme .theme-switch { display: none; }
+  .nav-collapsed .side-theme .theme-btn { display: flex; }
+}
+@media (max-width: 860px) { .side-theme .theme-btn { padding: 8px; } }
+/* menus with a set of choices: a tick marks the chosen one */
+.menu-item.has-check { grid-template-columns: 18px 1fr 16px; }
+.menu-check { display: grid; place-items: center; color: var(--fg); }

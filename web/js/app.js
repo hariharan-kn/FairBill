@@ -3,7 +3,7 @@
 import * as auth from './auth.js';
 import * as db from './db.js';
 import * as drive from './drive.js';
-import { h, toast, confirmDialog, markNavigation, loader, whileLoading } from './ui.js';
+import { h, toast, confirmDialog, markNavigation, loader, whileLoading, menuButton } from './ui.js';
 import { icon } from './icons.js';
 import { billsPage } from './bills.js';
 import { analyticsPage } from './analytics.js';
@@ -37,19 +37,18 @@ function signInScreen(error) {
   }
 }
 
-function toggleTheme() {
+// Theme: light, dark or system default (follows the device; theme.js keeps
+// following it). Saved in this browser.
+const THEMES = [['light', 'Light', 'sun'], ['system', 'System', 'monitor'], ['dark', 'Dark', 'moon']];
+const themeName = (m) => (m === 'system' ? 'System default' : m === 'dark' ? 'Dark' : 'Light');
+const themeMode = () => document.documentElement.dataset.themeMode || 'system';
+let syncTheme = () => {};
+function setThemeMode(mode) {
   const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  root.dataset.theme = dark ? 'light' : 'dark';
-  try { localStorage.setItem('graphite-theme', root.dataset.theme); } catch { /* private mode */ }
-  const b = document.querySelector('.side-btn.theme');
-  if (b) { b.setAttribute('aria-pressed', String(root.dataset.theme === 'dark')); b.querySelector('span').textContent = root.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme'; b.title = b.querySelector('span').textContent; }
-}
-
-function themeIcon() {
-  return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
-    h('path', { d: 'M8 1.5a6.5 6.5 0 1 0 0 13z', fill: 'currentColor' }),
-    h('path', { d: 'M8 1.5a6.5 6.5 0 0 1 0 13', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3' }));
+  root.dataset.themeMode = mode;
+  root.dataset.theme = mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
+  try { localStorage.setItem('graphite-theme', mode); } catch { /* private mode */ }
+  syncTheme();
 }
 
 const NAV = [
@@ -128,6 +127,44 @@ async function start(session) {
   const navLinks = NAV.map(([href, label, ico]) => h('a', { href, title: label }, icon(ico, 17), h('span', null, label)));
   main = h('main', { class: 'page', id: 'main', tabindex: '-1' });
   const initials = (session.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  // Theme row. Full menu: a three-way switch (Light, System, Dark) with a
+  // sliding thumb. Icon rail and phones: one icon showing the current mode,
+  // which opens the same three choices.
+  const themeOpts = THEMES.map(([m, label, ico]) => h('button', {
+    type: 'button', role: 'radio', class: 'ts-opt', title: themeName(m), onClick: () => setThemeMode(m),
+  }, icon(ico, 14), h('span', null, label)));
+  const themeSwitch = h('div', { class: 'theme-switch', role: 'radiogroup', 'aria-label': 'Theme' },
+    h('span', { class: 'ts-thumb', 'aria-hidden': 'true' }), themeOpts);
+  themeSwitch.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = (THEMES.findIndex(([m]) => m === themeMode()) + step + THEMES.length) % THEMES.length;
+    setThemeMode(THEMES[next][0]);
+    themeOpts[next].focus();
+  });
+  const themeBtn = menuButton(() => THEMES.map(([m, , ico]) => ({ label: themeName(m), icon: ico, checked: themeMode() === m, onClick: () => setThemeMode(m) })),
+    'Theme', { content: [icon('sun', 17), h('span', null, 'Theme')], cls: 'side-btn theme-btn', side: 'right', header: () => h('div', { class: 'menu-name' }, 'Theme') });
+  syncTheme = () => {
+    const mode = themeMode();
+    themeSwitch.dataset.mode = mode;
+    THEMES.forEach(([m], i) => { themeOpts[i].setAttribute('aria-checked', String(m === mode)); themeOpts[i].tabIndex = m === mode ? 0 : -1; });
+    const label = `Theme: ${themeName(mode)}`;
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.title = label;
+    themeBtn.querySelector('svg').replaceWith(icon(THEMES.find(([m]) => m === mode)[2], 17));
+    themeBtn.querySelector('span').textContent = label;
+  };
+  syncTheme();
+
+  // On the icon rail the avatar stands for the whole row: it opens a menu with
+  // the account and Sign out, so the row stays one item there too.
+  const account = menuButton(() => [
+    { label: 'Sign out', icon: 'logout', onClick: signOut },
+  ], `Account: ${session.name}`, {
+    content: avatar(session, initials), cls: 'account-btn', side: 'right',
+    header: () => [h('div', { class: 'menu-name' }, session.name), session.email ? h('div', { class: 'menu-email' }, session.email) : null],
+  });
   const shell = h('div', { class: 'app-shell' + (collapsed ? ' nav-collapsed' : '') },
     h('aside', { class: 'app-side no-print', id: 'app-side' },
       h('div', { class: 'side-top' },
@@ -135,11 +172,12 @@ async function start(session) {
       h('nav', { class: 'app-nav', 'aria-label': 'Main' }, navLinks),
       h('div', { class: 'side-foot' },
         collapseBtn,
+        h('div', { class: 'side-theme' }, themeSwitch, themeBtn),
         backupBadge,
         h('div', { class: 'side-user' },
+          account,
           avatar(session, initials),
           h('span', { class: 'user', title: session.email }, session.name),
-          h('button', { type: 'button', class: 'side-btn theme', title: document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme', 'aria-pressed': String(document.documentElement.dataset.theme === 'dark'), onClick: toggleTheme }, themeIcon(), h('span', null, document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme')),
           h('button', { type: 'button', class: 'btn icon-act', 'aria-label': `Sign out ${session.name}`, title: `Sign out ${session.name}`, onClick: signOut }, icon('logout'))))),
     main);
   app.replaceChildren(shell);
