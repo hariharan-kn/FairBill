@@ -23,7 +23,7 @@ export async function defaultCompanyId() {
 }
 
 const FIELDS = [
-  { section: 'Business', desc: 'Printed at the top of every bill.' },
+  { section: 'Business', desc: 'Printed at the top of every invoice.' },
   { name: 'name', label: 'Business name', required: true, span: true, maxlength: 120 },
   { name: 'gstin', label: 'GSTIN', upper: true, maxlength: 15, help: 'State fills in from the GSTIN. Leave it empty if this business is not registered under GST (it then cannot issue tax invoices).' },
   { name: 'state', label: 'State', type: 'select', required: true },
@@ -35,14 +35,14 @@ const FIELDS = [
   { name: 'prefix', label: 'Invoice number prefix', required: true, maxlength: 5, upper: true, help: 'Up to 5 letters, digits or -, different for each company. Numbers look like INV/26-27/0001 and restart each April.' },
   { name: 'signatory', label: 'Authorised signatory', maxlength: 80 },
   { name: 'jurisdiction', label: 'Jurisdiction city', maxlength: 40, help: 'Printed at the bottom as "Subject to Tirupur jurisdiction".' },
-  { section: 'Bank details', desc: 'Printed on every bill so customers know where to pay.' },
+  { section: 'Bank details', desc: 'Printed on every invoice so customers know where to pay.' },
   { name: 'bankHolder', label: 'Account holder name', maxlength: 80 },
   { name: 'bankName', label: 'Bank name', maxlength: 80 },
   { name: 'bankAccount', label: 'Account number', maxlength: 20, inputmode: 'numeric' },
   { name: 'bankIfsc', label: 'IFSC', maxlength: 11, upper: true },
   { name: 'bankBranch', label: 'Branch', maxlength: 80 },
   { name: 'upi', label: 'UPI ID', maxlength: 60 },
-  { section: 'Terms & conditions', desc: 'Default terms for new bills. Each bill can change its own copy while it is a draft.' },
+  { section: 'Terms & conditions', desc: 'Default terms for new invoices. Each invoice can change its own copy while it is a draft.' },
   { name: 'terms', label: 'Terms & conditions', type: 'textarea', span: true, maxlength: 1000, rows: 6,
     placeholder: '1. Goods once sold will not be taken back.\n2. Interest at 18% p.a. on payments after 30 days.' },
 ];
@@ -81,7 +81,7 @@ function logoField(current, onChange) {
   const removeBtn = h('button', {
     type: 'button', class: 'btn sm danger-text',
     onClick: async () => {
-      if (!await confirmDialog('Remove the logo? New bills will print without it once you save.', { title: 'Remove logo', okLabel: 'Remove logo', danger: true })) return;
+      if (!await confirmDialog('Remove the logo? New invoices will print without it once you save.', { title: 'Remove logo', okLabel: 'Remove logo', danger: true })) return;
       show(''); onChange('');
       chooseBtn?.focus();
     },
@@ -117,7 +117,7 @@ function logoField(current, onChange) {
     h('label', null, 'Logo'),
     h('div', { class: 'logo-row' }, preview,
       chooseBtn, removeBtn, file),
-    h('div', { class: 'hint' }, 'PNG or JPEG. Printed at the top left of every bill.'), err);
+    h('div', { class: 'hint' }, 'PNG or JPEG. Printed at the top left of every invoice.'), err);
 }
 
 // One company's details (new when id is empty).
@@ -175,7 +175,7 @@ export async function companyPage(root, { id, onSaved } = {}) {
     if (stateName(code)) inputs.state.value = code;
   });
 
-  form.append(h('div', { class: 'save-bar' }, existing ? h('span', { class: 'hint' }, 'Changes apply to this company\'s drafts and new bills.') : null,
+  form.append(h('div', { class: 'save-bar' }, existing ? h('span', { class: 'hint' }, 'Changes apply to this company\'s drafts and new invoices.') : null,
     h('span', { class: 'grow' }),
     h('a', { class: 'btn', href: '#/companies' }, 'Cancel'),
     h('button', { type: 'submit', class: 'btn primary' }, icon('save'), existing ? 'Save company' : 'Add company')));
@@ -203,7 +203,7 @@ export async function companyPage(root, { id, onSaved } = {}) {
     h('div', { class: 'page-head' }, h('div', null,
       h('a', { class: 'back-link', href: '#/companies' }, icon('back', 14), 'Companies'),
       h('h1', null, existing ? existing.name : 'New company'),
-      h('p', null, existing ? 'These details print on this company\'s bills. Generated invoices keep the details they were made with.' : 'These details print on the bills you make from this company.'))),
+      h('p', null, existing ? 'These details print on this company\'s invoices. Generated invoices keep the details they were made with.' : 'These details print on the invoices you make from this company.'))),
     form,
   );
   setTimeout(() => (existing ? null : inputs.name.focus()), 0);
@@ -220,25 +220,25 @@ export async function companiesPage(root) {
   const del = async (list) => {
     const ok = list.filter(canDelete);
     const kept = list.length - ok.length;
-    if (!ok.length) { toast('Companies with bills cannot be deleted.', 'error'); return; }
+    if (!ok.length) { toast('Companies with invoices cannot be deleted.', 'error'); return; }
     const what = ok.length === 1 ? ok[0].name : `${ok.length} companies`;
-    if (!await confirmDialog(`Delete ${what}? This cannot be undone.${kept ? ` ${kept === 1 ? '1 company has' : kept + ' companies have'} bills and will be kept.` : ''}`,
+    if (!await confirmDialog(`Delete ${what}? This cannot be undone.${kept ? ` ${kept === 1 ? '1 company has' : kept + ' companies have'} invoices and will be kept.` : ''}`,
       { title: ok.length === 1 ? 'Delete company' : 'Delete companies', okLabel: 'Delete', cancelLabel: 'Keep', danger: true })) return;
     const n = await db.deleteUnusedCompanies(ok.map((c) => c.id));
     toast(n === ok.length ? (n === 1 ? 'Company deleted.' : `${n} companies deleted.`)
-      : `${n ? `${n} deleted. ` : 'Nothing deleted. '}${ok.length - n === 1 ? '1 company got a bill in another tab, so it was kept.' : `${ok.length - n} companies got bills in another tab, so they were kept.`}`, n === ok.length ? undefined : 'info');
+      : `${n ? `${n} deleted. ` : 'Nothing deleted. '}${ok.length - n === 1 ? '1 company got an invoice in another tab, so it was kept.' : `${ok.length - n} companies got invoices in another tab, so they were kept.`}`, n === ok.length ? undefined : 'info');
     refresh();
   };
   const exportCSV = (list) => downloadBlob(new Blob([toCSV(
     ['Name', 'GSTIN', 'State', 'Address', 'PIN', 'Phone', 'Email', 'Invoice prefix', 'Signatory', 'Jurisdiction',
-      'Account holder', 'Bank', 'Account', 'IFSC', 'Branch', 'UPI', 'Terms', 'Bills'],
+      'Account holder', 'Bank', 'Account', 'IFSC', 'Branch', 'UPI', 'Terms', 'Invoices'],
     list.map((c) => [c.name, c.gstin, stateName(c.state), c.address, c.pincode, c.phone, c.email, c.prefix, c.signatory, c.jurisdiction,
       c.bankHolder, c.bankName, c.bankAccount, c.bankIfsc, c.bankBranch, c.upi, c.terms, used.get(c.id) || 0]),
   )], { type: 'text/csv' }), list.length === 1 ? `company-${(list[0].name || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.csv` : 'companies.csv');
   const open = (c) => { location.hash = '#/companies/' + c.id; };
 
   root.replaceChildren(
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Companies'), h('p', null, 'Every business you bill from. Each has its own GSTIN, bank details, terms and invoice numbers; pick one on each bill.'))),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Companies'), h('p', null, 'Every business you bill from. Each has its own GSTIN, bank details, terms and invoice numbers; pick one on each invoice.'))),
     dataTable({
       rows,
       noun: 'company',
@@ -253,19 +253,19 @@ export async function companiesPage(root) {
         { key: 'gstin', label: 'GSTIN', nowrap: true, render: (c) => (c.gstin ? h('span', { class: 'mono' }, c.gstin) : h('span', { class: 'badge outline' }, 'Unregistered')) },
         { key: 'state', label: 'State', value: (c) => stateName(c.state) },
         { key: 'prefix', label: 'Invoice prefix', render: (c) => (c.prefix ? h('span', { class: 'mono' }, c.prefix) : '') },
-        { key: 'bills', label: 'Bills', align: 'right', value: (c) => used.get(c.id) || 0, searchText: () => '' },
+        { key: 'bills', label: 'Invoices', align: 'right', value: (c) => used.get(c.id) || 0, searchText: () => '' },
       ],
       onRowOpen: open,
       rowActions: (c) => [
         { icon: 'edit', label: 'Edit company', onClick: open, primary: true },
-        { icon: 'invoice', label: 'New bill from this company', onClick: () => { rememberCompany(c.id); location.hash = '#/bills/new?company=' + encodeURIComponent(c.id); } },
+        { icon: 'invoice', label: 'New invoice from this company', onClick: () => { rememberCompany(c.id); location.hash = '#/invoices/new?company=' + encodeURIComponent(c.id); } },
         { icon: 'sheet', label: 'Export CSV', onClick: () => exportCSV([c]) },
         { separator: true },
-        { icon: 'trash', label: 'Delete company', danger: true, disabled: !canDelete(c), title: canDelete(c) ? null : `Has ${used.get(c.id)} bill${used.get(c.id) === 1 ? '' : 's'}`, onClick: () => del([c]) },
+        { icon: 'trash', label: 'Delete company', danger: true, disabled: !canDelete(c), title: canDelete(c) ? null : `Has ${used.get(c.id)} invoice${used.get(c.id) === 1 ? '' : 's'}`, onClick: () => del([c]) },
       ],
       bulkActions: [
         { icon: 'sheet', label: 'Export CSV', onClick: exportCSV },
-        { icon: 'trash', label: 'Delete', danger: true, enabled: (sel) => sel.some(canDelete), why: 'Companies with bills cannot be deleted.', onClick: del },
+        { icon: 'trash', label: 'Delete', danger: true, enabled: (sel) => sel.some(canDelete), why: 'Companies with invoices cannot be deleted.', onClick: del },
       ],
     }),
   );
@@ -304,7 +304,7 @@ async function backupCard() {
     const d = snap.data;
     const count = (k) => (d[k] || []).length;
     const when = snap.exportedAt ? ` from ${new Date(snap.exportedAt).toLocaleString('en-IN')}` : '';
-    if (!await confirmDialog(`Restore the backup${when} (${count('bills')} bills, ${count('items')} items, ${count('customers')} customers, ${count('companies') || ((d.meta || []).some((m) => m.key === 'company') ? 1 : 0)} companies)? It replaces ALL data in this browser.`, { title: 'Restore from file', okLabel: 'Replace my data', danger: true })) { restoreBtn.focus(); return; }
+    if (!await confirmDialog(`Restore the backup${when} (${count('bills')} invoices, ${count('items')} items, ${count('customers')} customers, ${count('companies') || ((d.meta || []).some((m) => m.key === 'company') ? 1 : 0)} companies)? It replaces ALL data in this browser.`, { title: 'Restore from file', okLabel: 'Replace my data', danger: true })) { restoreBtn.focus(); return; }
     try {
       await db.importAll(snap);
       toast('Restored from file.');

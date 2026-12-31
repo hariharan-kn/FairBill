@@ -104,9 +104,9 @@ export async function setMeta(key, value, { silent = false } = {}) {
 // the same transaction, so an old tab can never undo or delete an invoice.
 export class StaleBill extends Error {
   constructor(stored, edited = false) {
-    super(!stored ? 'This bill was deleted in another tab or window.'
+    super(!stored ? 'This invoice was deleted in another tab or window.'
       : edited ? `${stored.draftNo || 'This draft'} was changed in another tab or window. Showing the latest version.`
-        : `This bill is now ${stored.number || stored.draftNo} (${stored.status === 'draft' ? 'draft' : stored.status === 'final' ? 'invoice' : 'cancelled'}) in another tab or window.`);
+        : `This invoice is now ${stored.number || stored.draftNo} (${stored.status === 'draft' ? 'draft' : stored.status === 'final' ? 'invoice' : 'cancelled'}) in another tab or window.`);
     this.stored = stored;
   }
 }
@@ -183,7 +183,7 @@ export function finalizeBill(bill, makeNumber) {
     // The company may have been deleted in another tab since this bill was opened.
     if (bill.companyId) {
       const co = tx.objectStore('companies').get(bill.companyId);
-      co.onsuccess = () => { if (!co.result) fail(new Error('This company was deleted in another tab or window. Choose another company for this bill.')); };
+      co.onsuccess = () => { if (!co.result) fail(new Error('This company was deleted in another tab or window. Choose another company for this invoice.')); };
     }
     // Numbers belong to the prefix, not the company: a company that takes over
     // a prefix (renamed or deleted company) continues its numbers, so the same
@@ -279,7 +279,7 @@ export function checkSnapshot(snapshot) {
       && (b.status === 'draft'
         ? (b.number == null || str(b.number)) && (!b.companyId || companyIds.has(b.companyId))
         : str(b.number) && !!b.number && b.company && typeof b.company === 'object' && str(b.company.name) && str(b.date));
-    if (!ok) throw bad(`bill ${str(b.number) && b.number ? b.number : str(b.draftNo) ? b.draftNo : b.id} is damaged`);
+    if (!ok) throw bad(`invoice ${str(b.number) && b.number ? b.number : str(b.draftNo) ? b.draftNo : b.id} is damaged`);
   }
   return counts;
 }

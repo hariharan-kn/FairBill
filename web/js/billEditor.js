@@ -118,8 +118,8 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     const pending = !readOnly ? takePending(bill, id) : null;
     if (pending) { bill = pending; restored = true; }
     if (!bill) {
-      root.replaceChildren(h('p', null, 'This bill was not found. ', h('a', { href: '#/bills' }, 'Back to bills')));
-      if (!readOnly) document.title = 'Bill not found - FairBill';
+      root.replaceChildren(h('p', null, 'This invoice was not found. ', h('a', { href: '#/invoices' }, 'Back to invoices')));
+      if (!readOnly) document.title = 'Invoice not found - FairBill';
       return;
     }
   } else if (duplicateOf) {
@@ -202,7 +202,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
       toast(e.message + ' Your last edits here were not saved.', 'error');
       if (e.stored) billPage(root, { id: bill.id, focusTo: '.bill-id' });
       else {
-        root.replaceChildren(h('p', { class: 'warn-box' }, 'This draft was deleted in another tab or window. ', h('a', { href: '#/bills' }, 'Back to bills')));
+        root.replaceChildren(h('p', { class: 'warn-box' }, 'This draft was deleted in another tab or window. ', h('a', { href: '#/invoices' }, 'Back to invoices')));
         document.title = 'Draft deleted - FairBill';
         localStorage.removeItem(pendingKey(bill.id));
         root.querySelector('a')?.focus();
@@ -212,7 +212,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     saveState.textContent = 'Saved';
     if (delBtn) delBtn.hidden = false;
     refreshPlan();
-    if (!id && location.hash.startsWith('#/bills/new')) history.replaceState(null, '', '#/bills/' + bill.id);
+    if (!id && location.hash.startsWith('#/invoices/new')) history.replaceState(null, '', '#/invoices/' + bill.id);
     return true;
   }
   const changed = () => { recompute(); scheduleSave(); };
@@ -497,7 +497,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     const item = items.find((it) => it.id === line.itemId);
     const differs = item && String(item[field] ?? '') !== String(line[field] ?? '');
     return h('span', { class: 'locked' },
-      h('span', { class: 'locked-val' + (differs ? ' differs' : ''), title: differs ? `Changed on this bill (the item has ${item[field]})` : null }, display),
+      h('span', { class: 'locked-val' + (differs ? ' differs' : ''), title: differs ? `Changed on this invoice (the item has ${item[field]})` : null }, display),
       iconButton({
         icon: 'edit', label: `Edit ${label} on line ${i + 1}`, cls: 'pencil no-print',
         onClick: () => {
@@ -641,7 +641,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
             icon: 'x', label: `Remove line ${i + 1}`, title: 'Remove this line', danger: true, cls: 'rm-btn no-print',
             onClick: async () => {
               if (line.itemId || line.name.trim()) {
-                if (!await confirmDialog(`Remove line ${i + 1}${line.name ? ` (${line.name})` : ''} from this bill?`, { title: 'Remove line', okLabel: 'Remove line', danger: true })) return;
+                if (!await confirmDialog(`Remove line ${i + 1}${line.name ? ` (${line.name})` : ''} from this invoice?`, { title: 'Remove line', okLabel: 'Remove line', danger: true })) return;
               }
               const at = lines.indexOf(line);
               if (at >= 0) lines.splice(at, 1);
@@ -688,7 +688,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
   const sumBody = h('tbody');
   const discTop = h('tbody');
   const sumTop = h('tbody');
-  const discInput = ink(pretty(bill.billDiscount), (v) => { bill.billDiscount = v; }, { class: 'ink num', inputmode: 'decimal', placeholder: '0.00', 'aria-label': 'Bill discount in rupees' });
+  const discInput = ink(pretty(bill.billDiscount), (v) => { bill.billDiscount = v; }, { class: 'ink num', inputmode: 'decimal', placeholder: '0.00', 'aria-label': 'Invoice discount in rupees' });
   if (editable) {
     discInput.addEventListener('focus', () => { discInput.value = bill.billDiscount || ''; discInput.select(); });
     discInput.addEventListener('blur', () => { discInput.value = pretty(bill.billDiscount); });
@@ -696,7 +696,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
   // Tax summary by HSN/SAC and rate (as on a standard tax invoice).
   const discCell = h('td', { class: 'num' });
   // Kept outside the rows that are rebuilt, so typing here never loses focus.
-  discTop.append(h('tr', null, h('th', null, 'Less: bill discount'), discCell));
+  discTop.append(h('tr', null, h('th', null, 'Less: invoice discount'), discCell));
   if (editable) discCell.append(discInput);
 
   function recompute() {
@@ -933,7 +933,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
   // and shrinks as each problem is fixed, instead of going back to the live checks.
   function genProblems(result, errs) {
     const problems = [...errs];
-    if (!company) problems.push('Choose the company this bill is from (top of the page), or add one under Companies.');
+    if (!company) problems.push('Choose the company this invoice is from (top of the page), or add one under Companies.');
     else if (!company.name || !company.state) problems.push(`Fill in the details of ${company.name || 'the company'} first (Companies page).`);
     if (!bill.customer) problems.push('Choose the bill to party.');
     if (bill.shipTo && !bill.shipTo.name) problems.push('Choose the ship to party, or tick "Same as bill to".');
@@ -959,7 +959,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     if (company) {
       const fresh = await getCompanyById(company.id);
       if (!fresh || (fresh.updatedAt || 0) !== (company.updatedAt || 0)) {
-        toast(fresh ? `${fresh.name} was changed in another tab or window. Check the bill with its latest details, then generate again.` : 'This company was deleted in another tab or window. Choose another company for this bill.', 'error');
+        toast(fresh ? `${fresh.name} was changed in another tab or window. Check the invoice with its latest details, then generate again.` : 'This company was deleted in another tab or window. Choose another company for this invoice.', 'error');
         billPage(root, { id: bill.id, focusTo: '.bill-id' });
         return;
       }
@@ -991,7 +991,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     }
     toast(`Invoice ${final.number} generated from ${final.draftNo}.`);
     if (drive.hasToken()) drive.backupNow().catch(() => {});
-    history.replaceState(null, '', '#/bills/' + final.id);
+    history.replaceState(null, '', '#/invoices/' + final.id);
     billPage(root, { id: final.id, focusTo: '.tb-pdf' });
   }
 
@@ -1011,10 +1011,10 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     localStorage.removeItem(pendingKey(bill.id));
     try {
       const n = await db.deleteDrafts([bill.id]);
-      if (!n) { toast('This bill is no longer a draft, so it was kept.', 'info'); billPage(root, { id: bill.id, focusTo: '.bill-id' }); return; }
+      if (!n) { toast('This invoice is no longer a draft, so it was kept.', 'info'); billPage(root, { id: bill.id, focusTo: '.bill-id' }); return; }
     } catch (e) { toast(e.message, 'error'); return; }
     toast(`${bill.draftNo} deleted.`);
-    location.hash = '#/bills';
+    location.hash = '#/invoices';
   }
 
   async function print() {
@@ -1032,17 +1032,17 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
   if (editable && companies.length) {
     companyPick = h('label', { class: 'co-pick' }, h('span', { class: 'muted' }, 'From'),
       h('select', {
-        class: 'input', 'aria-label': 'Company this bill is from',
+        class: 'input', 'aria-label': 'Company this invoice is from',
         onChange: async (e) => {
           const to = e.target.value;
           const name = companies.find((c) => c.id === to)?.name;
-          if (bill.updatedAt && !await confirmDialog(`Make this bill from ${name}? The bill switches to ${possessive(name)} details, bank details${bill.termsEdited ? '' : ', terms'} and invoice numbering.`, { title: 'Change company', okLabel: 'Change company' })) {
+          if (bill.updatedAt && !await confirmDialog(`Make this invoice from ${name}? The invoice switches to ${possessive(name)} details, bank details${bill.termsEdited ? '' : ', terms'} and invoice numbering.`, { title: 'Change company', okLabel: 'Change company' })) {
             e.target.value = bill.companyId; return;
           }
           bill.companyId = to;
           rememberCompany(to);
           if (!await saveDraft()) return;
-          if (!bill.updatedAt) history.replaceState(null, '', `#/bills/new?company=${encodeURIComponent(to)}` + (bill.customer?.id ? `&customer=${encodeURIComponent(bill.customer.id)}` : ''));
+          if (!bill.updatedAt) history.replaceState(null, '', `#/invoices/new?company=${encodeURIComponent(to)}` + (bill.customer?.id ? `&customer=${encodeURIComponent(bill.customer.id)}` : ''));
           await billPage(root, { ...(bill.updatedAt ? { id: bill.id } : { companyId: to, customerId: bill.customer?.id }), focusTo: '.co-pick select' });
         },
         title: [company?.name, company?.gstin].filter(Boolean).join(' - ') || null,
@@ -1056,7 +1056,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
   if (delBtn) delBtn.hidden = !bill.updatedAt;
   // Left: where you are and its state. Right: what you can do, main action last.
   const toolbar = h('div', { class: 'bill-toolbar no-print' },
-    h('a', { href: '#/bills', class: 'btn' }, icon('back'), 'Bills'),
+    h('a', { href: '#/invoices', class: 'btn' }, icon('back'), 'Invoices'),
     draftIdBadge,
     h('span', { class: 'badge ' + ({ draft: 'outline', final: 'ok', cancelled: 'danger' }[bill.status]) }, h('span', { class: 'dot' }), status),
     h('span', { class: 'tb-state' }, saveState, pageCount),
@@ -1065,12 +1065,12 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
       editable ? h('button', { class: 'btn', type: 'button', onClick: async () => { if (await saveDraft()) toast('Draft saved.'); } }, icon('save'), 'Save draft') : null,
       h('button', { class: 'btn tb-pdf', type: 'button', onClick: print }, icon('download'), 'Download PDF'),
       delBtn,
-      !editable ? h('a', { class: 'btn', href: '#/bills/new?duplicate=' + bill.id }, icon('copy'), 'Duplicate') : null,
+      !editable ? h('a', { class: 'btn', href: '#/invoices/new?duplicate=' + bill.id }, icon('copy'), 'Duplicate') : null,
       bill.status === 'final' ? h('button', { class: 'btn danger-text', type: 'button', onClick: cancelBill }, icon('ban'), 'Cancel invoice') : null,
       editable ? h('button', { class: 'btn primary', type: 'button', onClick: finalize }, icon('invoice'), 'Generate invoice') : null));
 
   const notes = editable
-    ? h('textarea', { class: 'ink notes', rows: 2, placeholder: 'Notes for this bill (optional)', 'aria-label': 'Notes', onInput: (e) => { bill.notes = e.target.value; scheduleSave(); } }, bill.notes || '')
+    ? h('textarea', { class: 'ink notes', rows: 2, placeholder: 'Notes for this invoice (optional)', 'aria-label': 'Notes', onInput: (e) => { bill.notes = e.target.value; scheduleSave(); } }, bill.notes || '')
     : (bill.notes ? h('div', { class: 'pre' }, bill.notes) : null);
 
   // Terms start as the company's terms; this bill can change its own copy.
@@ -1079,13 +1079,13 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     clear(termsBox);
     if (editable && open) {
       const ta = h('textarea', {
-        class: 'ink terms-edit', rows: 4, maxlength: 1000, 'aria-label': 'Terms and conditions for this bill',
+        class: 'ink terms-edit', rows: 4, maxlength: 1000, 'aria-label': 'Terms and conditions for this invoice',
         onInput: (e) => { bill.terms = e.target.value; bill.termsEdited = true; scheduleSave(); if (useBtn) useBtn.hidden = termsText() === company.terms; },
       }, termsText());
       const useBtn = company?.terms ? h('button', {
         type: 'button', class: 'btn sm', hidden: termsText() === company.terms,
         onClick: async () => {
-          if (!await confirmDialog('Replace the terms you wrote for this bill with the company terms?', { title: 'Use company terms', okLabel: 'Replace terms', danger: true })) return;
+          if (!await confirmDialog('Replace the terms you wrote for this invoice with the company terms?', { title: 'Use company terms', okLabel: 'Replace terms', danger: true })) return;
           bill.terms = company.terms; bill.termsEdited = false; scheduleSave(); paintTerms(true);
         },
       }, icon('undo', 14), 'Use company terms') : null;
@@ -1098,7 +1098,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     }
     add(termsBox,
       termsText() ? h('div', { class: 'pre small' }, termsText()) : h('div', { class: 'muted small no-print' }, 'No terms. Add default terms to the company, or edit here.'),
-      editable ? h('button', { type: 'button', class: 'btn sm terms-btn no-print', onClick: () => paintTerms(true) }, icon('edit', 14), 'Edit terms for this bill') : null);
+      editable ? h('button', { type: 'button', class: 'btn sm terms-btn no-print', onClick: () => paintTerms(true) }, icon('edit', 14), 'Edit terms for this invoice') : null);
   }
   paintTerms();
 
@@ -1133,7 +1133,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     company?.jurisdiction ? h('div', { class: 'jurisdiction' }, `(Subject to ${company.jurisdiction} jurisdiction)`) : null,
   ].filter(Boolean);
 
-  const paper = h('article', { class: 'paper' + (bill.status === 'cancelled' ? ' cancelled' : ''), 'aria-label': 'Bill' },
+  const paper = h('article', { class: 'paper' + (bill.status === 'cancelled' ? ' cancelled' : ''), 'aria-label': 'Invoice' },
     bill.status === 'cancelled' ? h('div', { class: 'stamp' }, 'CANCELLED') : null,
     ...topBlocks,
     linesWrap,
@@ -1164,7 +1164,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
     const snap = { ...bill, lines: realLines().map((l) => ({ ...l })), fy: fiscalYear(bill.date) };
     try { localStorage.setItem(pendingKey(bill.id), JSON.stringify({ base: bill.updatedAt || 0, bill: snap })); } catch { /* storage full */ }
     // A new draft reopens by its id after a reload.
-    if (!bill.updatedAt) history.replaceState(null, '', '#/bills/' + bill.id);
+    if (!bill.updatedAt) history.replaceState(null, '', '#/invoices/' + bill.id);
     saveDraft().then((ok) => { if (ok) localStorage.removeItem(pendingKey(bill.id)); }).catch(() => {});
   };
   renderLines();
@@ -1173,7 +1173,7 @@ export async function billPage(root, { id, companyId = null, customerId, duplica
   refreshPlan();
   if (restored) { toast('Restored edits that were not saved when the page closed.', 'info'); scheduleSave(); }
   if (generate && editable) {
-    history.replaceState(null, '', '#/bills/' + bill.id);
+    history.replaceState(null, '', '#/invoices/' + bill.id);
     setTimeout(finalize, 0);
   } else if (focusTo) setTimeout(() => root.querySelector(focusTo)?.focus(), 0);
   else if (editable && !bill.customer) setTimeout(() => billPicker.input.focus(), 0);
@@ -1199,8 +1199,8 @@ export async function printBills(ids) {
     }, { label: ids.length > 1 ? `Preparing ${ids.length} PDFs...` : 'Preparing PDF...' });
     if (ids.length === 1) {
       const b = await db.get('bills', ids[0]);
-      document.title = (b?.number || b?.draftNo || 'Bill').replace(/\//g, '-');
-    } else document.title = `Bills (${ids.length})`;
+      document.title = (b?.number || b?.draftNo || 'Invoice').replace(/\//g, '-');
+    } else document.title = `Invoices (${ids.length})`;
     document.body.classList.add('print-mode');
     window.print();
   } finally {

@@ -52,7 +52,7 @@ function setThemeMode(mode) {
 }
 
 const NAV = [
-  ['#/bills', 'Bills', 'invoice'],
+  ['#/invoices', 'Invoices', 'invoice'],
   ['#/items', 'Items & Services', 'box'],
   ['#/customers', 'Customers', 'users'],
   ['#/companies', 'Companies', 'building'],
@@ -219,7 +219,7 @@ async function route(navLinks) {
   }
   const brand = document.querySelector('.app-brand');
   if (parts[0]) brand?.removeAttribute('aria-current'); else brand?.setAttribute('aria-current', 'page');
-  main.classList.toggle('wide', parts[0] === 'bills' && !!parts[1]);
+  main.classList.toggle('wide', parts[0] === 'invoices' && !!parts[1]);
   try {
     await whileLoading(() => showPage(parts, params), { el: main, quiet: true });
   } catch (e) {
@@ -234,16 +234,16 @@ async function route(navLinks) {
 }
 
 async function showPage(parts, params) {
-    if (parts[0] === 'bills' && parts[1] === 'new') {
+    if (parts[0] === 'invoices' && parts[1] === 'new') {
       await billPage(main, { companyId: params.get('company'), customerId: params.get('customer'), duplicateOf: params.get('duplicate'), itemIds: (params.get('items') || '').split(',').filter(Boolean) });
-    } else if (parts[0] === 'bills' && parts[1]) await billPage(main, { id: parts[1], generate: params.get('generate') === '1' });
+    } else if (parts[0] === 'invoices' && parts[1]) await billPage(main, { id: parts[1], generate: params.get('generate') === '1' });
     else if (parts[0] === 'items') await itemsPage(main);
     else if (parts[0] === 'customers') await customersPage(main);
     else if (parts[0] === 'company') location.replace('#/companies');
     else if (parts[0] === 'companies' && parts[1]) await companyPage(main, { id: parts[1] === 'new' ? null : parts[1], onSaved: updateBadge });
     else if (parts[0] === 'companies') await companiesPage(main);
     else if (parts[0] === 'analytics') return location.replace('#/'); // old link to the Analytics tab
-    else if (parts[0] === 'bills') await billsPage(main);
+    else if (parts[0] === 'invoices') await billsPage(main);
     else await analyticsPage(main); // home
 }
 

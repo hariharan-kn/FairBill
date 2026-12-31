@@ -455,7 +455,7 @@ export async function analyticsPage(root) {
       sel.map((r) => [r.bill.number, fmtDate(r.bill.date), cust(r), r.bill.customer?.gstin || '', r.bill.customer?.state ? `${r.bill.customer.state}-${stateName(r.bill.customer.state)}` : '',
         r.bill.reverseCharge ? 'Y' : 'N', r.lines, (r.taxable / 100).toFixed(2), (r.tax / 100).toFixed(2), ((r.taxable + r.tax) / 100).toFixed(2)]),
     )], { type: 'text/csv' }), sel.length === 1 ? `invoice-${sel[0].bill.number.replace(/\//g, '-')}.csv` : 'analytics-invoices.csv');
-    const open = (r) => { location.hash = '#/bills/' + r.id; };
+    const open = (r) => { location.hash = '#/invoices/' + r.id; };
     clear(drill);
     add(drill,
       h('div', { class: 'drill-head' },

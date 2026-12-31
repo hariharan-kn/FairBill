@@ -148,7 +148,7 @@ export async function itemsPage(root) {
   const rows = await db.all('items');
   const refresh = () => itemsPage(root);
   const del = async (list) => {
-    if (!await confirmDialog(`Delete ${list.length === 1 ? (list[0].name || 'this item') : list.length + ' items'}? Bills already made keep their own copy of the item.`, { title: list.length === 1 ? 'Delete item' : 'Delete items', okLabel: 'Delete', cancelLabel: 'Keep', danger: true })) return;
+    if (!await confirmDialog(`Delete ${list.length === 1 ? (list[0].name || 'this item') : list.length + ' items'}? Invoices already made keep their own copy of the item.`, { title: list.length === 1 ? 'Delete item' : 'Delete items', okLabel: 'Delete', cancelLabel: 'Keep', danger: true })) return;
     await db.delMany('items', list.map((r) => r.id));
     toast(list.length === 1 ? 'Item deleted.' : `${list.length} items deleted.`);
     refresh();
@@ -157,7 +157,7 @@ export async function itemsPage(root) {
     ['Name', 'Type', 'HSN/SAC', 'Unit', 'Rate', 'GST %'],
     list.map((r) => [r.name, r.kind === 'service' ? 'Service' : 'Goods', r.hsn, r.uom, r.rate === '' || r.rate == null ? '' : Number(r.rate).toFixed(2), r.gstRate]),
   )], { type: 'text/csv' }), list.length === 1 ? `item-${slug(list[0].name)}.csv` : 'items.csv');
-  const billWith = (list) => { location.hash = '#/bills/new?items=' + list.map((r) => encodeURIComponent(r.id)).join(','); };
+  const billWith = (list) => { location.hash = '#/invoices/new?items=' + list.map((r) => encodeURIComponent(r.id)).join(','); };
   const edit = async (r) => { if (await editItem(r)) refresh(); };
 
   root.replaceChildren(
@@ -166,7 +166,7 @@ export async function itemsPage(root) {
       rows,
       searchPlaceholder: 'Search name, HSN/SAC or unit',
       emptyTitle: 'No items yet',
-      emptyText: 'Add one here, or straight from a bill row while billing.',
+      emptyText: 'Add one here, or straight from an invoice row while billing.',
       initialSort: { key: 'name' },
       noun: 'item',
       rowLabel: (r) => r.name,
@@ -182,13 +182,13 @@ export async function itemsPage(root) {
       onRowOpen: edit,
       rowActions: (r) => [
         { icon: 'edit', label: 'Edit item', onClick: edit, primary: true },
-        { icon: 'invoice', label: 'New bill with this item', onClick: () => billWith([r]) },
+        { icon: 'invoice', label: 'New invoice with this item', onClick: () => billWith([r]) },
         { icon: 'sheet', label: 'Export CSV', onClick: () => exportCSV([r]) },
         { separator: true },
         { icon: 'trash', label: 'Delete item', danger: true, onClick: () => del([r]) },
       ],
       bulkActions: [
-        { icon: 'invoice', label: 'New bill with these', onClick: billWith },
+        { icon: 'invoice', label: 'New invoice with these', onClick: billWith },
         { icon: 'sheet', label: 'Export CSV', onClick: exportCSV },
         { icon: 'trash', label: 'Delete', danger: true, onClick: del },
       ],
@@ -238,7 +238,7 @@ export async function customersPage(root) {
   const rows = await db.all('customers');
   const refresh = () => customersPage(root);
   const del = async (list) => {
-    if (!await confirmDialog(`Delete ${list.length === 1 ? (list[0].name || 'this customer') : list.length + ' customers'}? Bills already made keep their own copy of the customer.`, { title: list.length === 1 ? 'Delete customer' : 'Delete customers', okLabel: 'Delete', cancelLabel: 'Keep', danger: true })) return;
+    if (!await confirmDialog(`Delete ${list.length === 1 ? (list[0].name || 'this customer') : list.length + ' customers'}? Invoices already made keep their own copy of the customer.`, { title: list.length === 1 ? 'Delete customer' : 'Delete customers', okLabel: 'Delete', cancelLabel: 'Keep', danger: true })) return;
     await db.delMany('customers', list.map((r) => r.id));
     toast(list.length === 1 ? 'Customer deleted.' : `${list.length} customers deleted.`);
     refresh();
@@ -255,7 +255,7 @@ export async function customersPage(root) {
       rows,
       searchPlaceholder: 'Search name, GSTIN, phone or email',
       emptyTitle: 'No customers yet',
-      emptyText: 'Add one here, or straight from a bill while billing.',
+      emptyText: 'Add one here, or straight from an invoice while billing.',
       initialSort: { key: 'name' },
       noun: 'customer',
       rowLabel: (r) => r.name,
@@ -270,7 +270,7 @@ export async function customersPage(root) {
       onRowOpen: edit,
       rowActions: (r) => [
         { icon: 'edit', label: 'Edit customer', onClick: edit, primary: true },
-        { icon: 'invoice', label: 'New bill for this customer', onClick: () => { location.hash = '#/bills/new?customer=' + encodeURIComponent(r.id); } },
+        { icon: 'invoice', label: 'New invoice for this customer', onClick: () => { location.hash = '#/invoices/new?customer=' + encodeURIComponent(r.id); } },
         { icon: 'sheet', label: 'Export CSV', onClick: () => exportCSV([r]) },
         { separator: true },
         { icon: 'trash', label: 'Delete customer', danger: true, onClick: () => del([r]) },

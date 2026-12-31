@@ -13,7 +13,7 @@ Every list is a table of one constant size: 10 rows show at a time, and a longer
 | Screen | What you can do |
 |---|---|
 | Analytics (home page: click the FairBill logo) | Per company: time range (presets or dates), period (daily, weekly, biweekly, monthly, quarterly, yearly), and filters for customer, item, customer state and reverse charge. Totals, then stacked bar charts (taxable amount and tax) by period, by item line value and by customer state. Hover or focus a bar for its numbers; click it to list its invoices in the table below (view, PDF, CSV, bulk actions). Each chart has a table view. Counts generated invoices only. |
-| Bills | Table of all bills: search, sort, pages. Each row has its main action as an icon (edit draft or view invoice) and the rest in a three-dot menu, showing only what applies: generate invoice, download PDF, duplicate, delete draft, cancel invoice. Select rows (shift-click for a range, or all matching a search) for bulk download PDF, export CSV, delete drafts |
+| Invoices (B2B) | Table of all invoices: search, sort, pages. Each row has its main action as an icon (edit draft or view invoice) and the rest in a three-dot menu, showing only what applies: generate invoice, download PDF, duplicate, delete draft, cancel invoice. Select rows (shift-click for a range, or all matching a search) for bulk download PDF, export CSV, delete drafts |
 | Bill editor | Type straight onto a page that looks like the printed bill, laid out like a standard GST invoice: copy marks, GSTIN, invoice details, transport and supply details, bill to and ship to parties, line table with CGST/SGST or IGST per line and a TOTAL row, amount in words, tax totals, bank details, terms, checked by, signatory, jurisdiction. HSN/SAC (search by code or words), unit and GST % can be changed on each line. Add a new customer or item from the bill itself, in a popup. HSN/SAC, unit and GST % come from the item and open with a pencil, so they are not changed by accident; a changed value is highlighted. Terms start as the company's and can be edited for one bill. Drafts save themselves and get a draft ID (DRAFT-0001). **Generate invoice** gives the invoice number and freezes the bill. **Cancel** keeps the number. Transport mode is chosen from a list (road, rail, air, ship, courier, post, hand delivery, pickup) or typed. GST % is picked from the notified rates. The bill shows one number: the draft ID while it is a draft, the invoice number once generated. A company without a GSTIN shows no GSTIN line (and cannot generate an invoice until one is added). If Generate is refused, its list of problems stays on screen and shrinks as each is fixed. |
 | Items & Services | Table with edit, generate invoice (new bill with the item), export CSV, delete; bulk new bill with several items. Name, goods or service, HSN/SAC (searched from the official list), unit (official GST UQC list), default rate, GST % (0, 0.1, 0.25, 1.5, 3, 5, 12, 18, 28, 40) |
 | Customers | Table with edit, new bill for the customer, export CSV, delete. Name, GSTIN (checked, fills the state), address, PIN, phone, email |
@@ -21,7 +21,7 @@ Every list is a table of one constant size: 10 rows show at a time, and a longer
 
 ## Tax rules the engine follows (`web/js/calc.js`)
 
-- Line discounts come **before** GST (CGST Act s.15(3)(a)). New bills have no bill-level discount; older bills that have one still show it, shared across lines by value.
+- Line discounts come **before** GST (CGST Act s.15(3)(a)). New invoices have no invoice-level discount; older invoices that have one still show it, shared across lines by value.
 - Same state: CGST + SGST. Other state (place of supply): IGST. Place of supply is the bill to party's state, also when goods are shipped to another party (IGST Act s.10(1)(b)). It can be changed, and is highlighted when it differs.
 - Reverse charge: the tax is shown on the bill ("GST on reverse charge") but not added to the amount payable, because the buyer pays it; a note under the TOTAL row says so.
 - Exact money math (no floating point). Total rounded to the rupee, with a round-off line.
@@ -42,7 +42,7 @@ Every list is a table of one constant size: 10 rows show at a time, and a longer
 
 ## Look and feel
 
-The app has a left sidebar (Bills, Items & Services, Customers, Company) with icons; under 860 px wide it shrinks to icons only. Every list is a table with search, sort, pages, row actions and bulk actions in a floating bar.
+The app has a left sidebar (Invoices, Items & Services, Customers, Companies) with icons; it folds to icons on narrow screens or with Collapse menu, and becomes a top bar on phones. The FairBill logo opens the home page (Analytics). Every list is a table with search, sort, pages, row actions and bulk actions in a floating bar.
 
 
 The UI uses **Graphite UI** (`web/vendor/graphite/`, the same copy as the old Billing app, saved 2026-11-03). `web/app.css` only adds layout and the bill paper. The bill paper stays white in dark mode because it is what gets printed.

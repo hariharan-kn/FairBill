@@ -33,7 +33,7 @@ export async function billsPage(root) {
   const nameCount = new Map();
   for (const c of companiesById.values()) nameCount.set(c.name, (nameCount.get(c.name) || 0) + 1);
   const dupNames = new Set([...nameCount].filter(([, n]) => n > 1).map(([n]) => n));
-  const open = (b) => { location.hash = '#/bills/' + b.id; };
+  const open = (b) => { location.hash = '#/invoices/' + b.id; };
   const idOf = (b) => b.number || b.draftNo || '';
 
   const deleteDrafts = async (list) => {
@@ -69,22 +69,22 @@ export async function billsPage(root) {
         b.placeOfSupply ? `${b.placeOfSupply}-${stateName(b.placeOfSupply)}` : '', b.reverseCharge ? 'Y' : 'N',
         plain(t.taxable), plain(t.cgst), plain(t.sgst), plain(t.igst), plain(t.tax), plain(t.roundOff || 0n), plain(t.total)];
     }),
-  )], { type: 'text/csv' }), list.length === 1 ? `bill-${(list[0].number || list[0].draftNo || 'bill').replace(/\//g, '-')}.csv` : 'bills.csv');
+  )], { type: 'text/csv' }), list.length === 1 ? `invoice-${(list[0].number || list[0].draftNo || 'invoice').replace(/\//g, '-')}.csv` : 'invoices.csv');
   const download = (list) => printBills(list.map((b) => b.id));
 
   root.replaceChildren(
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Bills'), h('p', null, 'Drafts get a draft ID. Generating the invoice gives the invoice number and freezes the bill.'))),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Invoices'), h('p', null, 'For businesses (B2B). Drafts get a draft ID; generating the invoice gives it the invoice number and freezes it.'))),
     dataTable({
       rows,
-      noun: 'bill',
-      searchPlaceholder: 'Search bills',
-      emptyTitle: 'No bills yet',
-      emptyText: 'Click New bill to make the first one.',
+      noun: 'invoice',
+      searchPlaceholder: 'Search invoices',
+      emptyTitle: 'No invoices yet',
+      emptyText: 'Click New invoice to make the first one.',
       initialSort: { key: 'date', dir: 'desc' },
-      toolbar: [h('a', { class: 'btn primary', href: '#/bills/new' }, icon('plus'), 'New bill')],
+      toolbar: [h('a', { class: 'btn primary', href: '#/invoices/new' }, icon('plus'), 'New invoice')],
       columns: [
         {
-          key: 'id', label: 'Bill no.', value: idOf, nowrap: true, searchText: (b) => `${b.number || ''} ${b.draftNo || ''}`,
+          key: 'id', label: 'Invoice no.', value: idOf, nowrap: true, searchText: (b) => `${b.number || ''} ${b.draftNo || ''}`,
           render: (b) => h('div', { class: 'id-cell' },
             b.number ? h('span', { class: 'mono strong' }, b.number) : h('span', { class: 'mono' }, b.draftNo || 'Draft'),
             b.number && b.draftNo ? h('span', { class: 'sub' }, 'from ' + b.draftNo) : null),
@@ -104,16 +104,16 @@ export async function billsPage(root) {
         { key: 'total', label: 'Total', align: 'right', value: (b) => big(b.summary?.total), searchText: (b) => money(big(b.summary?.total)), render: (b) => h('span', { class: 'strong' }, money(big(b.summary?.total))) },
       ],
       onRowOpen: open,
-      rowLabel: (b) => idOf(b) || 'bill',
+      rowLabel: (b) => idOf(b) || 'invoice',
       // Only the actions that apply to this bill.
       rowActions: (b) => {
         const draft = b.status === 'draft';
         const final = b.status === 'final';
         return [
           draft ? { icon: 'edit', label: 'Edit draft', onClick: open, primary: true } : { icon: 'view', label: 'View invoice', onClick: open, primary: true },
-          { icon: 'invoice', label: 'Generate invoice', hidden: !draft, onClick: () => { location.hash = '#/bills/' + b.id + '?generate=1'; } },
+          { icon: 'invoice', label: 'Generate invoice', hidden: !draft, onClick: () => { location.hash = '#/invoices/' + b.id + '?generate=1'; } },
           { icon: 'download', label: 'Download PDF', onClick: () => download([b]) },
-          { icon: 'copy', label: 'Duplicate as new draft', onClick: () => { location.hash = '#/bills/new?duplicate=' + b.id; } },
+          { icon: 'copy', label: 'Duplicate as new draft', onClick: () => { location.hash = '#/invoices/new?duplicate=' + b.id; } },
           { icon: 'sheet', label: 'Export CSV', onClick: () => exportCSV([b]) },
           { separator: true, hidden: !draft && !final },
           { icon: 'trash', label: 'Delete draft', danger: true, hidden: !draft, onClick: () => deleteDrafts([b]) },

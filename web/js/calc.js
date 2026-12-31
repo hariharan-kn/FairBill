@@ -101,10 +101,10 @@ export function computeBill(bill) {
   const subTotal = work.reduce((a, w) => a + w.afterLineDisc, 0n);
   let billDisc = parseScaled(bill.billDiscount, 2);
   if (billDisc === null) {
-    errors.push('Bill discount is not a number (up to 2 decimals).');
+    errors.push('Invoice discount is not a number (up to 2 decimals).');
     billDisc = 0n;
   } else if (billDisc > subTotal) {
-    errors.push('Bill discount is more than the items total.');
+    errors.push('Invoice discount is more than the items total.');
     billDisc = subTotal;
   }
   const shares = allocate(billDisc, work.map((w) => w.afterLineDisc));
@@ -169,7 +169,7 @@ export function billNumber(prefix, fy, seq) {
   const p = (prefix || '').trim();
   const num = String(seq).padStart(4, '0');
   const n = p ? `${p}/${fy}/${num}` : `${fy}/${num}`;
-  if (n.length > 16) throw new Error(`Bill number "${n}" is longer than 16 characters. Use a shorter prefix.`);
+  if (n.length > 16) throw new Error(`Invoice number "${n}" is longer than 16 characters. Use a shorter prefix.`);
   return n;
 }
 
